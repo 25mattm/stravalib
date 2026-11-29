@@ -78,16 +78,40 @@ Read through our [development guide](https://stravalib.readthedocs.io/en/latest/
 * [Build our docs](https://stravalib.readthedocs.io/en/latest/contributing/development-guide.html#documentation)
 * [Lint and format our code](https://stravalib.readthedocs.io/en/latest/contributing/development-guide.html#code-format-and-syntax)
 
-### Building from source
+### Building from source and running the tests
 
-To build the project locally and install in editable mode:
-
-1. access the project root directory
-2. run:
+The project requires Python 3.11 or newer and Git. From a terminal, clone the
+repository and create an isolated environment:
 
 ```bash
-$ pip install -e .
+git clone https://github.com/25mattm/stravalib.git
+cd stravalib
+python -m venv .venv
 ```
+
+Activate the environment. On macOS or Linux, run:
+
+```bash
+source .venv/bin/activate
+```
+
+On Windows PowerShell, run:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Install stravalib in editable mode with its test dependencies, then run the
+test suite:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -e ".[tests]"
+python -m pytest
+```
+
+The tests use mocked API responses, so you do not need a Strava account or API
+credentials to run them.
 
 
 ### Pull Requests and tests
