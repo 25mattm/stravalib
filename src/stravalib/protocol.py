@@ -640,27 +640,7 @@ class ApiV3(metaclass=abc.ABCMeta):
         Fault
             If the response contains an error.
         """
-        error_str = None
-        errors: list[Any] = []
-        try:
-            json_response = response.json()
-        except ValueError:
-            pass
-        else:
-            if isinstance(json_response, dict) and (
-                "message" in json_response or "errors" in json_response
-            ):
-                raw_errors = json_response.get("errors")
-                error_str = "{}: {}".format(
-                    json_response.get("message", "Undefined error"),
-                    raw_errors,
-                )
-                # Strava documents "errors" as an array, but a single
-                # object is handled too, as it is in ActivityUploader.
-                if isinstance(raw_errors, list):
-                    errors = raw_errors
-                elif isinstance(raw_errors, dict):
-                    errors = [raw_errors]
+        error_str, errors = self._parse_error_details(response)
 
         # Special subclasses for some errors
         if response.status_code == 404:
@@ -684,6 +664,33 @@ class ApiV3(metaclass=abc.ABCMeta):
 
         return response
 
+    @staticmethod
+    def _parse_error_details(
+        response: requests.Response,
+    ) -> tuple[str | None, list[Any]]:
+        """Extract the error message and entries from a response body."""
+        error_str = None
+        errors: list[Any] = []
+        try:
+            json_response = response.json()
+        except ValueError:
+            pass
+        else:
+            if isinstance(json_response, dict) and (
+                "message" in json_response or "errors" in json_response
+            ):
+                raw_errors = json_response.get("errors")
+                error_str = "{}: {}".format(
+                    json_response.get("message", "Undefined error"),
+                    raw_errors,
+                )
+                # Strava documents "errors" as an array, but a single
+                # object is handled too, as it is in ActivityUploader.
+                if isinstance(raw_errors, list):
+                    errors = raw_errors
+                elif isinstance(raw_errors, dict):
+                    errors = [raw_errors]
+        return error_str, errors
     def _extract_referenced_vars(self, s: str) -> list[str]:
         """Utility method to find the referenced format variables in a string.
         (Assumes string.format() format vars.)
