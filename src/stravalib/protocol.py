@@ -647,21 +647,25 @@ class ApiV3(metaclass=abc.ABCMeta):
         """
         error_str, errors = self._parse_error_details(response)
 
-        # Special subclasses for some errors
-        if response.status_code == 404:
+        status = response.status_code
+        is_client_error = 400 <= status < 500
+        is_server_error = 500 <= status < 600
+
+                # Special subclasses for some errors
+        if status == 404:
             msg = f"{response.reason}: {error_str}"
             raise exc.ObjectNotFound(msg, response=response)
-        elif response.status_code == 401:
+        elif status == 401:
             msg = f"{response.reason}: {error_str}"
             raise exc.AccessUnauthorized(msg, response=response)
-        elif response.status_code == 403 and _is_application_inactive(errors):
+        elif status == 403 and _is_application_inactive(errors):
             msg = f"{INACTIVE_APPLICATION_MESSAGE} [{error_str}]"
             raise exc.ApplicationInactive(msg, response=response)
-        elif 400 <= response.status_code < 500:
-            msg = f"{response.status_code} Client Error: {response.reason} [{error_str}]"
+        elif is_client_error:
+            msg = f"{status} Client Error: {response.reason} [{error_str}]"
             raise exc.Fault(msg, response=response)
-        elif 500 <= response.status_code < 600:
-            msg = f"{response.status_code} Server Error: {response.reason} [{error_str}]"
+        elif is_server_error:
+            msg = f"{status} Server Error: {response.reason} [{error_str}]"
             raise exc.Fault(msg, response=response)
         elif error_str:
             msg = error_str
