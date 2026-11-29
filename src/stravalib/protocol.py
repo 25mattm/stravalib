@@ -289,7 +289,7 @@ class ApiV3(metaclass=abc.ABCMeta):
                 f"Invalid/unsupported request method specified: {method}"
             )
 
-        raw = requester(  # type: ignore[operator]
+        http_response = requester(  # type: ignore[operator]
             url, params=params, data=data, json=body, headers=headers
         )
         # Rate limits are taken from HTTP response headers
@@ -307,19 +307,22 @@ class ApiV3(metaclass=abc.ABCMeta):
                 }
             )
             _apply_rate_limiter(
-                self.rate_limiter, raw.headers, method, non_upload=non_upload
+                self.rate_limiter,
+                http_response.headers,
+                method,
+                non_upload=non_upload,
             )
 
         if check_for_errors:
-            self._handle_protocol_error(raw)
+            self._handle_protocol_error(http_response)
 
         # 204 = No content
-        if raw.status_code in [204]:
-            resp = {}
+        if http_response.status_code in [204]:
+            parsed_body = {}
         else:
-            resp = raw.json()
+            parsed_body = http_response.json()
 
-        return resp
+        return parsed_body
 
     def _token_expired(self) -> bool:
         """Checks if a token has expired or not. Returns True if it's expired.
