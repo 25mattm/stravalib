@@ -63,7 +63,12 @@ INACTIVE_APPLICATION_MESSAGE = (
     " for details."
 )
 
+def _is_strava_error_payload(json_response: Any) -> bool:
 
+    """Check whether a decoded response body contains Strava error data."""
+    if not isinstance(json_response, dict):
+        return False
+    return "message" in json_response or "errors" in json_response
 def _is_application_inactive(errors: list[Any]) -> bool:
     """Checks whether a Strava error payload reports an inactive app.
 
@@ -676,9 +681,7 @@ class ApiV3(metaclass=abc.ABCMeta):
         except ValueError:
             pass
         else:
-            if isinstance(json_response, dict) and (
-                "message" in json_response or "errors" in json_response
-            ):
+            if _is_strava_error_payload(json_response):
                 raw_errors = json_response.get("errors")
                 error_str = "{}: {}".format(
                     json_response.get("message", "Undefined error"),
